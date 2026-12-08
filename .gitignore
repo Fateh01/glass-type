@@ -1,0 +1,7 @@
+# made by the tools, regenerate them instead of committing them
+dist/
+check-output/
+check-offline/
+
+# macOS folder metadata
+.DS_Store

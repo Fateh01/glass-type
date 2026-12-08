@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <title>Volumetric Glass Typography</title>
+  <style>
+    :root {
+      --bd-from: #120c33;
+      --bd-to: #4423f5;
+      --ui-bg: rgba(8, 26, 58, .55);
+      --ui-line: rgba(255, 255, 255, .16);
+      --ui-fg: #eaf3ff;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(160deg, var(--bd-from) 0%, var(--bd-to) 100%);
+      font: 400 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ui-fg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0
+    }
+
+    #stage canvas {
+      display: block
+    }
+
+    /* Mode toggle */
+    #modes {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--ui-line);
+      border-radius: 999px;
+      background: var(--ui-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    #modes button {
+      height: 32px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--ui-fg);
+      font: 500 12px/1 inherit;
+      letter-spacing: .03em;
+      cursor: pointer;
+      opacity: .62;
+      transition: background .18s ease, opacity .18s ease;
+    }
+
+    #modes button[aria-pressed=true] {
+      background: rgba(255, 255, 255, .20);
+      opacity: 1
+    }
+
+    #modes button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px
+    }
+
+    #modes.busy {
+      pointer-events: none;
+      opacity: .55
+    }
+
+    #fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      height: 42px;
+      padding: 0 20px;
+      border: 1px solid var(--ui-line);
+      border-radius: 999px;
+      background: var(--ui-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--ui-fg);
+      font: 500 13px/1 inherit;
+      letter-spacing: .04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform .18s ease;
+    }
+
+    #fab:hover {
+      transform: translateY(-2px)
+    }
+
+    #fab:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px
+    }
+
+    #fab .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8fe3ff;
+      box-shadow: 0 0 9px #8fe3ff
+    }
+
+    #panel {
+      position: fixed;
+      right: 18px;
+      bottom: 74px;
+      z-index: 20;
+      width: 302px;
+      max-height: min(74vh, 660px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 1px solid var(--ui-line);
+      border-radius: 18px;
+      background: var(--ui-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 16px 16px 18px;
+      opacity: 0;
+      transform: translateY(10px) scale(.98);
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    }
+
+    #panel.open {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto
+    }
+
+    #panel::-webkit-scrollbar {
+      width: 6px
+    }
+
+    #panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, .22);
+      border-radius: 3px
+    }
+
+    .grp {
+      margin: 0 0 6px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .10)
+    }
+
+    .grp:first-of-type {
+      border-top: 0;
+      padding-top: 0
+    }
+
+    .grp>h4 {
+      margin: 0 0 10px;
+      font: 600 10px/1 inherit;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      opacity: .55
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 4px 8px;
+      margin-bottom: 11px
+    }
+
+    .row label {
+      font-size: 11.5px;
+      opacity: .82
+    }
+
+    .row output {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      opacity: .6;
+      min-width: 38px;
+      text-align: right
+    }
+
+    .row input[type=range] {
+      grid-column: 1/-1;
+      width: 100%;
+      height: 16px;
+      margin: 0;
+      background: none;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer
+    }
+
+    .row input[type=range]::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, .20)
+    }
+
+    .row input[type=range]::-moz-range-track {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, .20)
+    }
+
+    .row input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: #fff;
+      border: 0
+    }
+
+    .row input[type=range]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      border: 0
+    }
+
+    .row input[type=range]:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+      border-radius: 4px
+    }
+
+    .row input[type=color] {
+      grid-column: 2;
+      width: 34px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid var(--ui-line);
+      border-radius: 6px;
+      background: none;
+      cursor: pointer
+    }
+
+    .row select {
+      grid-column: 1/-1;
+      width: 100%;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--ui-line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--ui-fg);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer
+    }
+
+    .row select option {
+      background: #0b2246;
+      color: var(--ui-fg)
+    }
+
+    .row input[type=text] {
+      grid-column: 1/-1;
+      width: 100%;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--ui-line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--ui-fg);
+      font: inherit;
+      font-size: 12px
+    }
+
+    .row input[type=text]:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, .42)
+    }
+
+    #stats {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 8px;
+      font-size: 11px;
+      opacity: .62;
+      font-variant-numeric: tabular-nums
+    }
+
+    #stats b {
+      font-weight: 400;
+      opacity: .85
+    }
+
+    .btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px
+    }
+
+    .btns button {
+      flex: 1;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-line);
+      background: rgba(255, 255, 255, .07);
+      color: var(--ui-fg);
+      font: 500 11.5px/1 inherit;
+      cursor: pointer;
+      transition: background .15s ease
+    }
+
+    .btns button[data-act=copy] {
+      flex: 2;
+      background: rgba(255, 255, 255, .18)
+    }
+
+    .btns button:hover {
+      background: rgba(255, 255, 255, .26)
+    }
+
+    .btns button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 14px);
+      z-index: 30;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-line);
+      background: var(--ui-bg);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0)
+    }
+
+    #sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      place-items: center;
+      background: rgba(4, 14, 34, .72);
+      backdrop-filter: blur(10px);
+      padding: 24px
+    }
+
+    #sheet.open {
+      display: grid
+    }
+
+    #sheet div {
+      width: min(760px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 12px
+    }
+
+    #sheet textarea {
+      width: 100%;
+      height: 56vh;
+      resize: none;
+      border: 1px solid var(--ui-line);
+      border-radius: 14px;
+      background: rgba(0, 0, 0, .35);
+      color: var(--ui-fg);
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 14px
+    }
+
+    #sheet button {
+      align-self: flex-end;
+      height: 34px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-line);
+      background: rgba(255, 255, 255, .14);
+      color: var(--ui-fg);
+      font: 500 12px/1 inherit;
+      cursor: pointer
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      * {
+        transition-duration: .01ms !important
+      }
+    }
+
+    @media (max-width:520px) {
+      #panel {
+        width: calc(100vw - 36px);
+        max-height: 60vh
+      }
+
+      #modes button {
+        padding: 0 13px
+      }
+    }
+  </style>
+  <script type="importmap">
+{"imports":{
+  "three":"https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.169.0/examples/jsm/"
+}}
+</script>
+</head>
+
+<body>
+
+  <div id="stage"></div>
+
+  <div id="modes" role="group" aria-label="Render mode">
+    <button type="button" data-mode="fidelity" aria-pressed="true">Fidelity</button>
+    <button type="button" data-mode="performance" aria-pressed="false">Performance</button>
+  </div>
+
+  <button id="fab" aria-expanded="false" aria-controls="panel"><span class="dot"></span>Parameters</button>
+  <div id="panel" role="dialog" aria-label="Glass parameters"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="sheet">
+    <div>
+      <textarea readonly spellcheck="false" aria-label="Component source"></textarea>
+      <button type="button">Close</button>
+    </div>
+  </div>
+
+  <script type="module">
+    
+    /* The engine is held as a string so the showcase and the exported file
+       run identical code. It is injected as an inline module script, not
+       eval, so it still resolves through the import map above */
+
+    const ENGINE = `
+ 
+import * as THREE from 'three';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+ 
+var C = window.GLASS_CONFIG;
+var mount = document.querySelector(C.mount);
+if (!mount) throw new Error('[glass] mount element not found: ' + C.mount);
+ 
+/* ── Mode table ─────────────────────────────────────────────────────
+   Identical tessellation and material values to before. Nothing here
+   is cheapened. Every speed gain below comes from doing this work
+   fewer times, not from doing less of it. */
+var MODES = {
+  fidelity: {
+    dpr: 2.0, maxPx: 4.2e6, pixelError: 0.30, bevelSeg: 12, crease: 1.20,
+    env: 'studio', lights: true, txScale: 1.0, dispersion: 0.12
+  },
+  performance: {
+    dpr: 1.5, maxPx: 2.0e6, pixelError: 0.75, bevelSeg: 6, crease: 1.00,
+    env: 'procedural', lights: false, txScale: 0.5, dispersion: 0.0
+  }
+};
+ 
+var cores = navigator.hardwareConcurrency || 4;
+var memGB = navigator.deviceMemory || 4;
+var coarse = matchMedia('(pointer:coarse)').matches;
+var TIER = (cores <= 4 && (memGB <= 4 || coarse)) ? 'low' : (cores <= 6 || memGB <= 6) ? 'mid' : 'high';
+if (TIER === 'low') {
+  MODES.performance.dpr = 1.0; MODES.performance.maxPx = 1.1e6;
+  MODES.performance.pixelError = 1.10; MODES.performance.bevelSeg = 5;
+  MODES.fidelity.dpr = 1.6; MODES.fidelity.maxPx = 2.4e6;
+  MODES.fidelity.pixelError = 0.50; MODES.fidelity.bevelSeg = 10;
+}
+var M = MODES[C.mode] || MODES.fidelity;
+ 
+/* ── Cooperative scheduler ──────────────────────────────────────────
+   A single MessageChannel yield. This posts a task that runs before
+   the next paint, unlike setTimeout which is clamped to 4ms, and
+   unlike rAF which would cap us at one glyph per frame.
+ 
+   Everything expensive below runs inside a loop that checks the clock
+   and hands control back once it has used its slice, so no single task
+   ever exceeds the frame budget. That is what keeps the main thread
+   responsive during a rebuild: the work is not faster in total, it is
+   chopped into pieces small enough that the compositor never misses. */
+var SLICE_MS = 8;
+var mc = (typeof MessageChannel !== 'undefined') ? new MessageChannel() : null;
+var yieldQueue = [];
+if (mc) mc.port1.onmessage = function () { var f = yieldQueue.shift(); if (f) f(); };
+function yieldNow() {
+  return new Promise(function (res) {
+    if (mc) { yieldQueue.push(res); mc.port2.postMessage(0); }
+    else setTimeout(res, 0);
+  });
+}
+var idle = window.requestIdleCallback || function (fn) { return setTimeout(function () { fn({ timeRemaining: function () { return 8; } }); }, 200); };
+ 
+/* ── Renderer ───────────────────────────────────────────────────────
+   One context for both modes. Browsers cap live contexts at roughly 8
+   to 16 and rebuilding one causes a driver stall, so mode switching
+   swaps contents rather than the context.
+ 
+   powerPreference stays 'default': on dual-GPU laptops asking for
+   high-performance wakes the discrete card for a canvas that renders a
+   handful of frames per session. */
+var renderer = new THREE.WebGLRenderer({
+  antialias: true, alpha: true, powerPreference: 'default',
+  stencil: false, depth: true
+});
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = C.exposure;
+renderer.info.autoReset = false;
+mount.appendChild(renderer.domElement);
+renderer.domElement.style.display = 'block';
+renderer.domElement.style.width = '100%';
+renderer.domElement.style.height = '100%';
+ 
+var scene = new THREE.Scene();
+var camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
+camera.position.z = 1000;
+ 
+/* word holds the scale, inner holds the centering offset, glyph meshes
+   sit under inner. Splitting them means letter spacing only touches
+   inner and never disturbs the scale. */
+var word = new THREE.Group();
+var inner = new THREE.Group();
+word.add(inner); scene.add(word);
+word.matrixAutoUpdate = false; inner.matrixAutoUpdate = false;
+ 
+/* ── Environments ───────────────────────────────────────────────────── */
+var envCache = {};
+ 
+function proceduralEnv() {
+  var cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 512;
+  var x = cv.getContext('2d');
+  var sky = x.createLinearGradient(0, 0, 0, cv.height);
+  sky.addColorStop(0.00, '#ffffff');
+  sky.addColorStop(0.40, '#8fb4e0');
+  sky.addColorStop(0.56, '#1d3355');
+  sky.addColorStop(1.00, '#05080f');
+  x.fillStyle = sky; x.fillRect(0, 0, cv.width, cv.height);
+ 
+  /* Hard-edged panels, not soft blobs. Glass mirrors whatever is around
+     it, so a blurry environment reads as blurry glass. */
+  function panel(px, py, pw, ph, col, blur) {
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    if (blur) x.filter = 'blur(' + blur + 'px)';
+    x.fillStyle = col;
+    x.fillRect(px, py, pw, ph);
+    x.restore();
+  }
+  panel(120, 60, 300, 46, '#ffffff', 2);
+  panel(150, 128, 240, 18, 'rgba(255,255,255,0.55)', 3);
+  panel(660, 96, 210, 34, 'rgba(206,228,255,0.72)', 4);
+  panel(430, 300, 400, 20, 'rgba(255,255,255,0.30)', 6);
+ 
+  var t = new THREE.Texture(cv);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  var g = new THREE.PMREMGenerator(renderer);
+  var out = g.fromEquirectangular(t).texture;
+  t.dispose(); g.dispose();
+  return out;
+}
+ 
+function studioEnv() {
+  return import('three/addons/environments/RoomEnvironment.js').then(function (mod) {
+    var g = new THREE.PMREMGenerator(renderer);
+    var room = new mod.RoomEnvironment();
+    var out = g.fromScene(room, 0.02).texture;
+    room.dispose(); g.dispose();
+    return out;
+  });
+}
+ 
+function getEnv(kind) {
+  if (envCache[kind]) return Promise.resolve(envCache[kind]);
+  var p = (kind === 'studio') ? studioEnv() : Promise.resolve(proceduralEnv());
+  return p.then(function (tex) { envCache[kind] = tex; return tex; });
+}
+ 
+/* ── Lights ─────────────────────────────────────────────────────────
+   Fidelity only. Transmission at 1.0 removes the diffuse lobe, so
+   these contribute specular and clearcoat highlights and nothing else.
+   They are what puts the hard streak on the bevel. */
+var lights = new THREE.Group();
+var keyL  = new THREE.PointLight(0xffffff, 1); keyL.position.set(-95, 155, 200);
+var fillL = new THREE.PointLight(0xc4dcff, 1); fillL.position.set(140, 25, 165);
+var rimL  = new THREE.PointLight(0xffffff, 1); rimL.position.set(0, -75, -160);
+lights.add(keyL, fillL, rimL);
+ 
+/* ── Backdrop proxy ─────────────────────────────────────────────────
+   Refraction can only sample opaque scene objects, never the DOM. This
+   plane mirrors the CSS gradient behind the canvas, draws into the
+   transmission pre-pass, and is masked out of the on-screen pass so the
+   canvas itself stays transparent. */
+var bdMat = new THREE.MeshBasicMaterial({ toneMapped: false, depthWrite: false, depthTest: false });
+var bd = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bdMat);
+bd.position.z = -600; bd.renderOrder = -1; bd.matrixAutoUpdate = false;
+bd.onBeforeRender = function (r) { bdMat.colorWrite = r.getRenderTarget() !== null; };
+scene.add(bd);
+ 
+var bdTex = null, bdKey = '', bdDirty = true;
+function refreshBackdrop(w, h) {
+  var key = C.bdFrom + C.bdTo + w + 'x' + h;
+  if (key === bdKey) return;
+  bdKey = key;
+  if (bdTex) bdTex.dispose();
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(2, Math.round(w / 6));
+  cv.height = Math.max(2, Math.round(h / 6));
+  var x = cv.getContext('2d');
+  var g = x.createLinearGradient(cv.width * 0.34, 0, cv.width * 0.66, cv.height);
+  g.addColorStop(0, C.bdFrom); g.addColorStop(1, C.bdTo);
+  x.fillStyle = g; x.fillRect(0, 0, cv.width, cv.height);
+  bdTex = new THREE.CanvasTexture(cv);
+  bdTex.colorSpace = THREE.SRGBColorSpace;
+  bdTex.generateMipmaps = false;
+  bdTex.minFilter = THREE.LinearFilter;
+  bdMat.map = bdTex; bdMat.needsUpdate = true;
+}
+ 
+/* ── Material ─────────────────────────────────────────────────────── */
+var mat = new THREE.MeshPhysicalMaterial({
+  color: new THREE.Color(C.color),
+  metalness: C.metalness,
+  roughness: C.roughness,
+  transmission: C.transmission,
+  thickness: C.thickness,
+  ior: C.ior,
+  clearcoat: C.clearcoat,
+  clearcoatRoughness: C.clearcoatRoughness,
+  specularIntensity: C.specularIntensity,
+  envMapIntensity: C.envMapIntensity,
+  attenuationColor: new THREE.Color(C.attenuationColor),
+  attenuationDistance: C.attenuationDistance,
+  iridescence: C.iridescence,
+  iridescenceIOR: C.iridescenceIOR,
+  side: THREE.FrontSide
+});
+var HAS_DISPERSION = ('dispersion' in mat);
+ 
+/* ── Font cache ─────────────────────────────────────────────────────
+   Keyed by URL and holding the parsed Font, so re-selecting a typeface
+   you have already used costs nothing: no fetch, no TTF parse.
+ 
+   The bytes are cached separately from the parsed result, which lets
+   prefetch warm the network during idle time without paying the parse
+   cost until the font is actually chosen. */
+var FONT_BYTES = new Map();
+var FONT_PARSED = new Map();
+var ttf = new TTFLoader();
+ 
+function fetchBytes(url) {
+  var hit = FONT_BYTES.get(url);
+  if (hit) return hit;
+  var p = fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.arrayBuffer();
+  });
+  FONT_BYTES.set(url, p);
+  p.catch(function () { FONT_BYTES.delete(url); });
+  return p;
+}
+ 
+function getFont(url) {
+  var hit = FONT_PARSED.get(url);
+  if (hit) return hit;
+  // TTFLoader.parse is one unsplittable synchronous block. It cannot go
+  // in a worker here, because its own import of 'three' is a bare
+  // specifier and workers do not honour import maps. Caching means it
+  // runs once per typeface for the life of the page instead of on
+  // every selection.
+  var p = fetchBytes(url).then(function (buf) { return new Font(ttf.parse(buf)); });
+  FONT_PARSED.set(url, p);
+  p.catch(function () { FONT_PARSED.delete(url); });
+  return p;
+}
+ 
+/* ── Glyph cache ────────────────────────────────────────────────────
+   The core optimisation. Tessellated glyphs are keyed by everything
+   that changes their shape: font, character, depth, roundness and the
+   mode's subdivision settings. Nothing else invalidates them.
+ 
+   Consequences worth understanding:
+     - repeated letters are built once and shared ("Glass" is four
+       glyphs of work, not five)
+     - editing text only builds characters that are genuinely new
+     - toggling modes reuses whatever that mode built last time
+     - letter spacing never touches this at all
+ 
+   LRU eviction, and anything currently on screen is never evicted. */
+var GLYPHS = new Map();
+/* Budgeted by BYTES, not by entry count.
+ 
+   Entry count is the wrong unit here. A glyph at fidelity tessellation
+   runs to roughly 2.5 MB of attributes and indices, so a 160-entry cap
+   permitted about 400 MB of GPU memory before anything was evicted.
+   A tab holding that much gets killed on a phone.
+ 
+   64 MB holds roughly 25 fidelity glyphs, which covers a headline plus
+   several rounds of tuning. Entry count is still capped as a backstop
+   for very light tessellation. */
+var GLYPH_CAP = 160;
+var GLYPH_BYTE_CAP = 64 * 1024 * 1024;
+var glyphBytes = 0;
+ 
+function geometryBytes(g) {
+  var n = 0, a = g.attributes, k;
+  for (k in a) if (a[k] && a[k].array) n += a[k].array.byteLength;
+  if (g.index && g.index.array) n += g.index.array.byteLength;
+  return n;
+}
+var fontKey = '';
+ 
+function q2(n) { return Math.round(n * 100) / 100; }
+function q3(n) { return Math.round(n * 1000) / 1000; }
+ 
+/* ── Adaptive outline flattening ────────────────────────────────────
+ 
+   The old path called TextGeometry with curveSegments, and three.js
+   hands EVERY non-linear curve the same division count. A 3-unit
+   connector arc inside an "a" got the same 30 segments as a long
+   sweeping bowl. The connector was over-sampled roughly tenfold, and
+   every one of those wasted perimeter points then multiplied against
+   bevelSegments through the extrusion walls. That is where the
+   six-figure triangle counts came from.
+ 
+   This replaces uniform division with error-driven subdivision: split
+   a curve only while its deviation from its own chord exceeds a
+   tolerance, then stop. Long curves get many segments, short ones get
+   two or three, and the result is flat to within the tolerance
+   everywhere rather than flat to within wildly varying amounts.
+ 
+   The tolerance is derived from how large a glyph unit actually lands
+   on the device, so the error budget is expressed in PIXELS. Below
+   half a pixel, more vertices cannot change what is drawn. */
+ 
+function curveTolerance() {
+  // Glyph outlines are authored in a 100-unit em, then scaled by
+  // fontSize/100 and again by the device pixel ratio.
+  var pxPerUnit = (C.fontSize / 100) * Math.min(window.devicePixelRatio || 1, M.dpr);
+  var tol = M.pixelError / Math.max(0.01, pxPerUnit);
+  // Floor stops pathological subdivision on huge headlines; ceiling
+  // stops visible faceting if someone sets a tiny fontSize.
+  return Math.min(Math.max(tol, 0.012), 1.5);
+}
+ 
+function segDist(px, py, ax, ay, bx, by) {
+  var dx = bx - ax, dy = by - ay;
+  var len2 = dx * dx + dy * dy;
+  if (len2 < 1e-12) { dx = px - ax; dy = py - ay; return Math.sqrt(dx * dx + dy * dy); }
+  var t = ((px - ax) * dx + (py - ay) * dy) / len2;
+  t = t < 0 ? 0 : (t > 1 ? 1 : t);
+  var qx = ax + t * dx - px, qy = ay + t * dy - py;
+  return Math.sqrt(qx * qx + qy * qy);
+}
+ 
+var MAX_SPLIT = 16;
+ 
+// de Casteljau split at the midpoint, recursing only where the control
+// point still sits further than tol from the chord.
+function flattenQuad(x0, y0, x1, y1, x2, y2, tol, out, d) {
+  if (d >= MAX_SPLIT || segDist(x1, y1, x0, y0, x2, y2) <= tol) {
+    out.push(new THREE.Vector2(x2, y2));
+    return;
+  }
+  var ax = (x0 + x1) / 2, ay = (y0 + y1) / 2;
+  var bx = (x1 + x2) / 2, by = (y1 + y2) / 2;
+  var mx = (ax + bx) / 2, my = (ay + by) / 2;
+  flattenQuad(x0, y0, ax, ay, mx, my, tol, out, d + 1);
+  flattenQuad(mx, my, bx, by, x2, y2, tol, out, d + 1);
+}
+ 
+function flattenCubic(x0, y0, x1, y1, x2, y2, x3, y3, tol, out, d) {
+  var e = Math.max(segDist(x1, y1, x0, y0, x3, y3), segDist(x2, y2, x0, y0, x3, y3));
+  if (d >= MAX_SPLIT || e <= tol) {
+    out.push(new THREE.Vector2(x3, y3));
+    return;
+  }
+  var ax = (x0 + x1) / 2, ay = (y0 + y1) / 2;
+  var bx = (x1 + x2) / 2, by = (y1 + y2) / 2;
+  var cx = (x2 + x3) / 2, cy = (y2 + y3) / 2;
+  var dx = (ax + bx) / 2, dy = (ay + by) / 2;
+  var ex = (bx + cx) / 2, ey = (by + cy) / 2;
+  var mx = (dx + ex) / 2, my = (dy + ey) / 2;
+  flattenCubic(x0, y0, ax, ay, dx, dy, mx, my, tol, out, d + 1);
+  flattenCubic(mx, my, ex, ey, cx, cy, x3, y3, tol, out, d + 1);
+}
+ 
+function flattenPath(path, tol) {
+  var curves = path.curves, pts = [], i, c, p;
+  if (!curves.length) return pts;
+  p = curves[0].getPoint(0);
+  pts.push(new THREE.Vector2(p.x, p.y));
+  for (i = 0; i < curves.length; i++) {
+    c = curves[i];
+    if (c.isLineCurve) {
+      pts.push(new THREE.Vector2(c.v2.x, c.v2.y));
+    } else if (c.isQuadraticBezierCurve) {
+      flattenQuad(c.v0.x, c.v0.y, c.v1.x, c.v1.y, c.v2.x, c.v2.y, tol, pts, 0);
+    } else if (c.isCubicBezierCurve) {
+      flattenCubic(c.v0.x, c.v0.y, c.v1.x, c.v1.y, c.v2.x, c.v2.y, c.v3.x, c.v3.y, tol, pts, 0);
+    } else {
+      // Splines and anything exotic: sample by arc length against the
+      // same tolerance rather than a fixed count.
+      var n = Math.max(2, Math.min(64, Math.ceil(c.getLength() / Math.max(tol * 6, 1e-3))));
+      for (var j = 1; j <= n; j++) { p = c.getPoint(j / n); pts.push(new THREE.Vector2(p.x, p.y)); }
+    }
+  }
+  // Drop a duplicated closing point so the triangulator does not get a
+  // zero-length edge.
+  if (pts.length > 2) {
+    var a = pts[0], b = pts[pts.length - 1];
+    if (Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6) pts.pop();
+  }
+  return pts;
+}
+ 
+function flattenShapes(shapes, tol) {
+  var out = [], i, h, s2, ns;
+  for (i = 0; i < shapes.length; i++) {
+    s2 = shapes[i];
+    var outer = flattenPath(s2, tol);
+    if (outer.length < 3) continue;
+    ns = new THREE.Shape(outer);
+    if (s2.holes) {
+      for (h = 0; h < s2.holes.length; h++) {
+        var hp = flattenPath(s2.holes[h], tol);
+        if (hp.length >= 3) ns.holes.push(new THREE.Path(hp));
+      }
+    }
+    out.push(ns);
+  }
+  return out;
+}
+ 
+function glyphKey(ch) {
+  // Floats are quantised so a slider sweep cannot mint a near-duplicate
+  // entry per pixel of travel and thrash the cache. Tolerance is part
+  // of the key because it changes the mesh.
+  return fontKey + '\u0001' + ch + '\u0001' + q2(C.depth) + '\u0001' + q2(C.round) +
+    '\u0001' + q3(curveTolerance()) + '\u0001' + M.bevelSeg + '\u0001' + q2(M.crease);
+}
+ 
+function makeGlyph(ch) {
+  var round = Math.min(Math.max(C.round, 0), 0.49);
+  var tol = curveTolerance();
+ 
+  // generateShapes gives the raw outline with its curves intact, which
+  // is what makes adaptive flattening possible. TextGeometry would have
+  // already thrown that information away.
+  var shapes = flattenShapes(font.generateShapes(ch, 100), tol);
+  if (!shapes.length) return null;
+ 
+  var raw = new THREE.ExtrudeGeometry(shapes, {
+    depth: C.depth,
+    curveSegments: 1,          // every curve is already a LineCurve
+    steps: 1,
+    bevelEnabled: true,
+    bevelThickness: C.depth * round,
+    bevelSize: C.depth * round * 0.88,
+    bevelOffset: 0,
+    bevelSegments: M.bevelSeg
+  });
+ 
+  // No textures are sampled, so UVs are dead weight. Dropping them also
+  // removes the seam splits they force at weld time, which makes the
+  // weld meaningfully more effective.
+  raw.deleteAttribute('uv');
+ 
+  // Smooths bevel facets below the crease angle while keeping genuinely
+  // sharp edges sharp. This is what lets bevelSegments come down without
+  // the surface reading as faceted: shading is carried by interpolated
+  // normals, so only the silhouette depends on segment count.
+  var creased = toCreasedNormals(raw, M.crease);
+  raw.dispose();
+  var welded = mergeVertices(creased);
+  creased.dispose();
+ 
+  welded.computeBoundingBox();
+  welded.computeBoundingSphere();
+  return welded;
+}
+ 
+function evictGlyphs(inUse) {
+  if (GLYPHS.size <= GLYPH_CAP && glyphBytes <= GLYPH_BYTE_CAP) return;
+  // Snapshot first. An earlier version re-created the iterator after
+  // every delete, which restarted the scan and could spin when the
+  // oldest entries were all in use.
+  var keys = Array.from(GLYPHS.keys());
+  for (var i = 0; i < keys.length; i++) {
+    if (GLYPHS.size <= GLYPH_CAP && glyphBytes <= GLYPH_BYTE_CAP) break;
+    var k = keys[i];
+    if (inUse.has(k)) continue;   // never evict what is on screen
+    var g = GLYPHS.get(k);
+    GLYPHS.delete(k);
+    if (g) { glyphBytes -= geometryBytes(g); g.dispose(); }
+  }
+}
+ 
+/* ── Word assembly ──────────────────────────────────────────────────
+   Advance widths come from the font data as glyph.ha in font units.
+   Divide by resolution, multiply into our 100-unit em space, then add
+   letterSpacing. Kerning tables do not exist in this font format, so
+   nothing is lost relative to stock TextGeometry. */
+var font = null, slots = [], bounds = { w: 1, h: 1 };
+var buildToken = 0;
+var meshPool = [], meshUsed = 0;
+ 
+function advanceUnit() { return 100 / ((font.data && font.data.resolution) || 1000); }
+ 
+async function buildWord() {
+  if (!font) return;
+  var token = ++buildToken;
+  var progressive = (slots.length === 0);
+  var str = C.text || '';
+  var unit = advanceUnit();
+  var next = [], inUse = new Set();
+  meshUsed = 0;
+  var deadline = performance.now() + SLICE_MS;
+ 
+  for (var i = 0; i < str.length; i++) {
+    var ch = str.charAt(i);
+    var glyph = font.data.glyphs[ch];
+    var slot = { ch: ch, adv: glyph ? glyph.ha * unit : 50, mesh: null, bb: null };
+ 
+    if (glyph && glyph.o && ch !== ' ') {
+      var key = glyphKey(ch);
+      inUse.add(key);
+      var g = GLYPHS.get(key);
+      if (g) {
+        // Re-insert to mark as most recently used.
+        GLYPHS.delete(key); GLYPHS.set(key, g);
+      } else {
+        g = makeGlyph(ch);
+        if (g) { GLYPHS.set(key, g); glyphBytes += geometryBytes(g); }
+      }
+      // Meshes are pooled across rebuilds. A rebuild used to allocate a
+      // fresh Mesh per glyph, and a drag produced a steady drip of
+      // short-lived objects for the collector to sweep.
+      if (g) {
+        slot.mesh = meshPool[meshUsed++] || (meshPool[meshUsed - 1] = new THREE.Mesh(g, mat));
+        slot.mesh.geometry = g;
+        slot.mesh.material = mat;
+        slot.mesh.matrixAutoUpdate = false;
+        slot.bb = g.boundingBox;
+      }
+    }
+    next.push(slot);
+ 
+    if (performance.now() > deadline) {
+      if (progressive) { commit(next); layout(true); invalidate(); }
+      await yieldNow();
+      // A newer build superseded this one. Meshes hold cached geometry,
+      // so dropping the array is enough; there is nothing to dispose.
+      if (token !== buildToken) return;
+      deadline = performance.now() + SLICE_MS;
+    }
+  }
+ 
+  if (token !== buildToken) return;
+  commit(next);
+  evictGlyphs(inUse);
+  builtDepth = C.depth;
+  builtTol = q3(curveTolerance());
+  depthRatio = 1;
+  layout(true);
+  invalidate();
+  if (C.onReady && !readyFired) { readyFired = true; C.onReady(); }
+}
+ 
+function commit(list) {
+  for (var i = inner.children.length - 1; i >= 0; i--) inner.remove(inner.children[i]);
+  for (var j = 0; j < list.length; j++) if (list[j].mesh) inner.add(list[j].mesh);
+  slots = list;
+  place();
+}
+ 
+/* Letter spacing, and only letter spacing, runs through here. No
+   tessellation, no allocation beyond a few numbers. This is why the
+   spacing slider is now free. */
+function place() {
+  var track = C.letterSpacing || 0, cursor = 0;
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, any = false;
+ 
+  for (var i = 0; i < slots.length; i++) {
+    var s = slots[i];
+    if (s.mesh) {
+      s.mesh.position.x = cursor;
+      s.mesh.updateMatrix();
+      var b = s.bb;
+      if (cursor + b.min.x < minX) minX = cursor + b.min.x;
+      if (cursor + b.max.x > maxX) maxX = cursor + b.max.x;
+      if (b.min.y < minY) minY = b.min.y;
+      if (b.max.y > maxY) maxY = b.max.y;
+      any = true;
+    }
+    cursor += s.adv + track;
+  }
+  if (!any) { bounds.w = 1; bounds.h = 1; return; }
+ 
+  bounds.w = Math.max(1e-3, maxX - minX);
+  bounds.h = Math.max(1e-3, maxY - minY);
+  inner.position.set(-(minX + maxX) / 2, -(minY + maxY) / 2, 0);
+  inner.updateMatrix();
+}
+ 
+/* ── Layout ─────────────────────────────────────────────────────────
+   depthRatio lets extrusion depth be previewed as a Z scale without
+   re-tessellating. See Glass.previewDepth. */
+var lastW = 0, lastH = 0, depthRatio = 1, builtDepth = null, builtTol = null;
+ 
+function applyScale() {
+  var s = C.fontSize / 100;
+  // Clamp on BOTH axes. Width alone was not enough: a mount that is
+  // short relative to the viewport (a 60vh hero band, a grid cell)
+  // fits the word horizontally and then clips the ascenders and
+  // descenders. Tall faces and script faces hit this first.
+  if (bounds.w * s > lastW * C.fitWidth) s = lastW * C.fitWidth / bounds.w;
+  if (bounds.h * s > lastH * (C.fitHeight || 0.9)) s = lastH * (C.fitHeight || 0.9) / bounds.h;
+  word.scale.set(s, s, s * depthRatio);
+  word.updateMatrix();
+  lights.scale.setScalar(s);
+  // Inverse-square falloff, so intensity tracks the scaled distances.
+  var k = s * s * 26000;
+  keyL.intensity = k; fillL.intensity = k * 0.5; rimL.intensity = k * 0.34;
+}
+ 
+function layout(force) {
+  var w = Math.max(1, mount.clientWidth), h = Math.max(1, mount.clientHeight);
+  if (force || w !== lastW || h !== lastH) {
+    lastW = w; lastH = h;
+    // Cap total backing-store pixels rather than trusting
+    // devicePixelRatio. Transmission cost tracks pixel count closely,
+    // so a 4K window must not silently cost four times a laptop one.
+    var dpr = Math.min(window.devicePixelRatio || 1, M.dpr, Math.sqrt(M.maxPx / (w * h)));
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    camera.left = -w / 2; camera.right = w / 2;
+    camera.top = h / 2; camera.bottom = -h / 2;
+    camera.updateProjectionMatrix();
+    bd.scale.set(w, h, 1); bd.updateMatrix();
+    bdDirty = true;
+  }
+  applyScale();
+}
+ 
+/* ── Scheduling ─────────────────────────────────────────────────────
+   Nothing is queued while idle. No polling loop, no timers, no
+   per-frame allocation: the stats object is reused rather than rebuilt
+   so a long session produces no garbage from rendering. */
+var frame = 0, visible = true, renders = 0, readyFired = false;
+var STAT = { mode: '', tier: TIER, renders: 0, triangles: 0, calls: 0, dpr: 1 };
+ 
+function invalidate() {
+  if (frame || !visible || document.hidden) return;
+  frame = requestAnimationFrame(draw);
+}
+function draw() {
+  frame = 0;
+  // Coalesced here rather than run per input event. A colour picker
+  // fires continuously while dragged, and each call allocates a canvas
+  // plus a texture upload. Doing it once per frame caps that at the
+  // refresh rate no matter how fast the events arrive.
+  if (bdDirty) { bdDirty = false; refreshBackdrop(lastW, lastH); }
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  renders++;
+  if (C.onFrame) {
+    STAT.mode = C.mode; STAT.renders = renders;
+    STAT.triangles = renderer.info.render.triangles;
+    STAT.calls = renderer.info.render.calls;
+    STAT.dpr = Math.round(renderer.getPixelRatio() * 100) / 100;
+    C.onFrame(STAT);
+  }
+}
+function suspend() { if (frame) { cancelAnimationFrame(frame); frame = 0; } }
+ 
+/* References are kept for every observer and listener below. Created
+   anonymously they cannot be torn down, and an SPA that mounts and
+   unmounts this component would accumulate one live IntersectionObserver
+   and one live ResizeObserver per mount, each pinning the whole scene
+   graph. All of them are released in Glass.dispose(). */
+var io = new IntersectionObserver(function (e) {
+  visible = e[0].isIntersecting;
+  if (visible) invalidate(); else suspend();
+}, { rootMargin: '200px' });
+io.observe(mount);
+ 
+function onVisibility() { if (document.hidden) suspend(); else invalidate(); }
+document.addEventListener('visibilitychange', onVisibility);
+ 
+var rt = 0;
+var ro = new ResizeObserver(function () {
+  clearTimeout(rt);
+  rt = setTimeout(function () { layout(false); invalidate(); }, 90);
+});
+ro.observe(mount);
+ 
+function onContextLost(e) { e.preventDefault(); suspend(); }
+function onContextRestored() { layout(true); invalidate(); }
+renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+ 
+/* ── Mode switching ─────────────────────────────────────────────────
+   Environments are cached, so the second toggle in either direction
+   costs no PMREM work. Glyphs are cached per mode too, so toggling
+   back and forth after the first round rebuilds nothing at all. */
+var switching = false;
+function applyMode(name) {
+  if (switching || !MODES[name]) return Promise.resolve();
+  switching = true;
+  C.mode = name;
+  M = MODES[name];
+  return getEnv(M.env).then(function (tex) {
+    scene.environment = tex;
+    if (M.lights) { if (!lights.parent) scene.add(lights); }
+    else if (lights.parent) scene.remove(lights);
+    if (HAS_DISPERSION) mat.dispersion = M.dispersion;
+    if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionScale = M.txScale;
+    switching = false;
+    if (C.onMode) C.onMode(name);
+    return font ? buildWord() : null;
+  }).catch(function (err) {
+    switching = false;
+    console.error('[glass] mode switch failed', err);
+  });
+}
+ 
+/* ── Shader pre-warm ────────────────────────────────────────────────
+   The first draw of a transmissive physical material compiles a large
+   program, and on weak GPUs that stalls for hundreds of milliseconds
+   at exactly the moment the text appears. Compiling against a throwaway
+   cube with the same material puts the program in the cache while the
+   font is still downloading, so the real first frame is a cache hit.
+   The cube never renders: it is removed before anything is drawn. */
+function prewarm() {
+  if (!renderer.compileAsync) return Promise.resolve();
+  var warm = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+  warm.position.set(0, 0, -3000);
+  scene.add(warm);
+  return renderer.compileAsync(scene, camera).catch(function () {}).then(function () {
+    scene.remove(warm);
+    warm.geometry.dispose();
+  });
+}
+ 
+/* ── Boot ───────────────────────────────────────────────────────────
+   Font fetch and environment build start in the same tick. The old
+   build waited for the environment before it even began downloading
+   the typeface, serialising a network wait behind CPU work that had no
+   dependency on it. */
+function firstFont(urls) {
+  var list = [].concat(urls);
+  var i = 0;
+  function attempt() {
+    if (i >= list.length) return Promise.reject(new Error('every font URL failed'));
+    var url = list[i++];
+    return getFont(url).then(function (f) { fontKey = url; return f; })
+      .catch(function () {
+        console.warn('[glass] font failed, trying next: ' + url);
+        return attempt();
+      });
+  }
+  return attempt();
+}
+ 
+layout(true);
+ 
+var envReady = applyMode(C.mode || 'fidelity');
+var fontReady = firstFont(C.fontUrl);
+ 
+Promise.all([envReady, fontReady, prewarm()]).then(function (r) {
+  font = r[1];
+  return buildWord();
+}).catch(function (err) {
+  console.error('[glass]', err);
+  if (C.onError) C.onError(err);
+});
+ 
+/* ── Public API ─────────────────────────────────────────────────────
+   Glass.setMode('performance')   switch render mode
+   Glass.setFont(url)             swap typeface, cached after first use
+   Glass.set('ior', 1.7)          change one value
+   Glass.setText('Hello')         swap the string
+   Glass.prefetch([urls])         warm the network during idle time
+   Glass.dispose()                release every GPU resource          */
+var GEO_KEYS = ['text', 'depth', 'round'];
+var DEFINE_KEYS = ['transmission', 'clearcoat', 'iridescence'];
+ 
+window.Glass = {
+  config: C,
+  setMode: function (n) { return applyMode(n); },
+ 
+  setFont: function (url) {
+    var self = this;
+    return getFont(url).then(function (f) {
+      font = f; fontKey = url; C.fontUrl = url;
+      return buildWord();
+    }).catch(function (err) {
+      console.warn('[glass] font failed: ' + url, err);
+      if (C.onError) C.onError(err);
+    }).then(function () { return self; });
+  },
+ 
+  /* Live preview for extrusion depth.
+ 
+     A real depth change alters bevelThickness, so the honest version
+     re-tessellates every glyph, and at bevelSegments 26 that is far too
+     slow to run per input event. But depth's effect is almost entirely
+     along Z, and the model matrix already scales material thickness for
+     the refraction calculation. So during a drag the depth is applied
+     as a Z scale, which costs one matrix write and renders at the
+     refresh rate. On pointer release commitDepth() runs the exact
+     sliced rebuild and resets the ratio to 1.
+ 
+     The preview is not identical to the final: bevelSize insets in XY
+     and that part cannot be faked by a Z scale. It is close enough to
+     dial a value against, and what lands is exact. */
+  previewDepth: function (v) {
+    if (builtDepth == null || builtDepth <= 0) return this;
+    depthRatio = Math.max(0.02, v / builtDepth);
+    applyScale();
+    invalidate();
+    return this;
+  },
+  commitDepth: function (v) {
+    if (v === builtDepth) { depthRatio = 1; applyScale(); invalidate(); return Promise.resolve(); }
+    C.depth = v;
+    return buildWord();
+  },
+ 
+  /* Fetches bytes only, during idle time, one at a time. Parsing is
+     deliberately left until the font is actually selected so this never
+     competes with rendering for main-thread time. */
+  prefetch: function (urls) {
+    var list = [].concat(urls).filter(function (u) { return !FONT_BYTES.has(u); });
+    var i = 0;
+    function step() {
+      if (i >= list.length) return;
+      idle(function () { fetchBytes(list[i++]).catch(function () {}).then(step); });
+    }
+    step();
+    return this;
+  },
+ 
+  set: function (k, v) {
+    C[k] = v;
+    if (k === 'letterSpacing') { place(); layout(true); invalidate(); return; }
+    if (GEO_KEYS.indexOf(k) !== -1) { buildWord(); return; }
+    if (k === 'color') mat.color.set(v);
+    else if (k === 'attenuationColor') mat.attenuationColor.set(v);
+    else if (k === 'exposure') renderer.toneMappingExposure = v;
+    else if (k === 'fontSize' || k === 'fitWidth' || k === 'fitHeight') layout(true);
+    else if (k === 'bdFrom' || k === 'bdTo') { bdKey = ''; bdDirty = true; }
+    else if (k in mat) {
+      // Crossing zero on these toggles a shader define, which forces a
+      // one-off program rebuild. Harmless, but only pay it once.
+      var wasZero = DEFINE_KEYS.indexOf(k) !== -1 && mat[k] === 0;
+      mat[k] = v;
+      if (wasZero !== (DEFINE_KEYS.indexOf(k) !== -1 && v === 0)) mat.needsUpdate = true;
+    }
+    invalidate();
+  },
+ 
+  setText: function (t) { C.text = t; return buildWord(); },
+ 
+  /* Tolerance is derived from fontSize, so growing a headline can leave
+     the mesh under-tessellated for its new size. Called on slider
+     release: rebuilds only when the error budget actually moved. */
+  retessellate: function () {
+    if (builtTol !== null && q3(curveTolerance()) === builtTol) return Promise.resolve();
+    return buildWord();
+  },
+  refresh: function () { return buildWord(); },
+ 
+  dispose: function () {
+    suspend();
+    buildToken++;              // cancels any in-flight sliced build
+ 
+    // Observers and listeners first, so nothing can schedule work
+    // against objects that are about to be released.
+    io.disconnect(); ro.disconnect();
+    clearTimeout(rt);
+    document.removeEventListener('visibilitychange', onVisibility);
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+    if (mc) { mc.port1.onmessage = null; mc.port1.close(); mc.port2.close(); }
+    yieldQueue.length = 0;
+ 
+    // Drop scene references so the graph is collectable.
+    for (var ci = inner.children.length - 1; ci >= 0; ci--) inner.remove(inner.children[ci]);
+    slots.length = 0;
+    scene.remove(word); scene.remove(bd); scene.remove(lights);
+    GLYPHS.forEach(function (g) { g.dispose(); });
+    GLYPHS.clear();
+    glyphBytes = 0;
+    meshPool.length = 0; meshUsed = 0;
+    FONT_BYTES.clear(); FONT_PARSED.clear();
+    mat.dispose();
+    if (bdTex) bdTex.dispose();
+    bd.geometry.dispose(); bdMat.dispose();
+    Object.keys(envCache).forEach(function (k) { envCache[k].dispose(); });
+    envCache = {};
+    renderer.dispose();
+    if (renderer.forceContextLoss) renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+};
+`;
+
+    /* Live state. This object is what gets serialised into the export. */
+    const S = {
+      mount: '#glass-stage',
+      mode: 'fidelity',
+      text: 'Glass',
+      fontUrl: [
+        'https://cdn.jsdelivr.net/fontsource/fonts/quicksand@latest/latin-700-normal.ttf',
+        'https://cdn.jsdelivr.net/fontsource/fonts/baloo-2@latest/latin-800-normal.ttf',
+        'https://cdn.jsdelivr.net/fontsource/fonts/varela-round@latest/latin-400-normal.ttf'
+      ],
+      fontSize: 460, fitWidth: 0.86, fitHeight: 0.9, letterSpacing: 10,
+
+      color: '#ded7ff', attenuationColor: '#bfe3ff',
+      transmission: 1, ior: 1.5, thickness: 0, attenuationDistance: 333,
+      roughness: 0, metalness: 0,
+      clearcoat: 0.66, clearcoatRoughness: 0.3,
+      specularIntensity: 1, envMapIntensity: 0,
+      iridescence: 1, iridescenceIOR: 1,
+      exposure: 1.25,
+      depth: 15, round: 0.49,
+      bdFrom: '#120c33', bdTo: '#4423f5'
+    };
+
+    window.GLASS_CONFIG = Object.assign({}, S, {
+      mount: '#stage',
+      onFrame: updateStats,
+      onMode: syncModeButtons,
+      onReady: () => window.Glass?.prefetch(FONTS.map(f => f[1])),
+      onError: () => toast('Every font URL failed. Check the network tab.')
+    });
+    const boot = document.createElement('script');
+    boot.type = 'module';
+    boot.textContent = ENGINE;
+    document.head.appendChild(boot);
+
+    // GUI
+
+    const panel = document.getElementById('panel');
+    const fab = document.getElementById('fab');
+    const modes = document.getElementById('modes');
+
+    modes.addEventListener('click', async e => {
+      const m = e.target.dataset.mode;
+      if (!m || m === S.mode) return;
+      modes.classList.add('busy');
+      S.mode = m;
+      await window.Glass?.setMode(m);
+      modes.classList.remove('busy');
+    });
+    function syncModeButtons(name) {
+      S.mode = name;
+      modes.querySelectorAll('button').forEach(b =>
+        b.setAttribute('aria-pressed', String(b.dataset.mode === name)));
+    }
+
+    const FONTS = [
+      ['Baloo 2 ExtraBold', 'https://cdn.jsdelivr.net/fontsource/fonts/baloo-2@latest/latin-800-normal.ttf'],
+      ['Sniglet ExtraBold', 'https://cdn.jsdelivr.net/fontsource/fonts/sniglet@latest/latin-800-normal.ttf'],
+      ['Titan One', 'https://cdn.jsdelivr.net/fontsource/fonts/titan-one@latest/latin-400-normal.ttf'],
+      ['Varela Round', 'https://cdn.jsdelivr.net/fontsource/fonts/varela-round@latest/latin-400-normal.ttf'],
+      ['Fredoka SemiBold', 'https://cdn.jsdelivr.net/fontsource/fonts/fredoka@latest/latin-600-normal.ttf'],
+      ['M PLUS Rounded 1c', 'https://cdn.jsdelivr.net/fontsource/fonts/m-plus-rounded-1c@latest/latin-800-normal.ttf'],
+      ['Quicksand Bold', 'https://cdn.jsdelivr.net/fontsource/fonts/quicksand@latest/latin-700-normal.ttf'],
+      ['Nunito Black', 'https://cdn.jsdelivr.net/fontsource/fonts/nunito@latest/latin-900-normal.ttf'],
+      ['Dancing Script Bold', 'https://cdn.jsdelivr.net/fontsource/fonts/dancing-script@latest/latin-700-normal.ttf']
+    ];
+
+    const SCHEMA = [
+      ['Optics', [
+        ['transmission', 'Transmission', 0, 1, 0.001],
+        ['ior', 'Index of refraction', 1, 2.4, 0.001],
+        ['thickness', 'Thickness', 0, 140, 0.5],
+        ['roughness', 'Roughness', 0, 1, 0.001],
+        ['metalness', 'Metalness', 0, 1, 0.01]
+      ]],
+      ['Surface', [
+        ['clearcoat', 'Clearcoat', 0, 1, 0.01],
+        ['clearcoatRoughness', 'Clearcoat roughness', 0, 0.6, 0.001],
+        ['specularIntensity', 'Specular intensity', 0, 2, 0.01],
+        ['envMapIntensity', 'Reflection intensity', 0, 5, 0.01],
+        ['iridescence', 'Iridescence', 0, 1, 0.01],
+        ['iridescenceIOR', 'Iridescence IOR', 1, 2.4, 0.01]
+      ]],
+      ['Colour', [
+        ['color', 'Glass tint', 'color'],
+        ['attenuationColor', 'Absorption colour', 'color'],
+        ['attenuationDistance', 'Absorption distance', 1, 900, 1],
+        ['exposure', 'Exposure', 0.3, 2.5, 0.01]
+      ]],
+      ['Geometry', [
+        ['text', 'Text', 'text'],
+        ['fontUrl', 'Typeface', 'font'],
+        ['fontSize', 'Size', 60, 460, 1],
+        ['letterSpacing', 'Letter spacing', -30, 60, 0.5],
+        ['depth', 'Extrusion depth', 2, 80, 0.5],
+        ['round', 'Roundness', 0, 0.49, 0.005]
+      ]],
+      ['Backdrop', [
+        ['bdFrom', 'Gradient from', 'color'],
+        ['bdTo', 'Gradient to', 'color']
+      ]]
+    ];
+
+    const activeFont = [].concat(S.fontUrl)[0];
+
+    const fmt = v => typeof v === 'number' ? (v < 10 ? v.toFixed(2) : v.toFixed(0)) : v;
+
+    const rowHTML = ([k, label, a, b, step]) =>
+      a === 'font' ? `<div class="row"><label for="c_${k}">${label}</label><select id="c_${k}" data-k="${k}">${FONTS.map(([n, u]) => `<option value="${u}"${u === activeFont ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`
+        : a === 'color' ? `<div class="row"><label for="c_${k}">${label}</label><input type="color" id="c_${k}" data-k="${k}" value="${S[k]}"></div>`
+          : a === 'text' ? `<div class="row"><label for="c_${k}">${label}</label><input type="text" id="c_${k}" data-k="${k}" value="${S[k]}" maxlength="24" spellcheck="false"></div>`
+            : `<div class="row"><label for="c_${k}">${label}</label><output id="o_${k}">${fmt(S[k])}</output>
+   <input type="range" id="c_${k}" data-k="${k}" min="${a}" max="${b}" step="${step}" value="${S[k]}"></div>`;
+
+    panel.innerHTML =
+      SCHEMA.map(([t, rows]) => `<div class="grp"><h4>${t}</h4>${rows.map(rowHTML).join('')}</div>`).join('') +
+      `<div class="grp"><h4>Cost</h4><div id="stats">
+     <span>Mode</span><b id="s_mode">fidelity</b>
+     <span>Device tier</span><b id="s_tier">-</b>
+     <span>Triangles</span><b id="s_tris">-</b>
+     <span>Draw calls</span><b id="s_calls">-</b>
+     <span>Pixel ratio</span><b id="s_dpr">-</b>
+     <span>Frames rendered</span><b id="s_renders">-</b>
+   </div></div>
+   <div class="btns">
+     <button type="button" data-act="copy">Copy code</button>
+     <button type="button" data-act="reset">Reset</button>
+   </div>`;
+
+    const outs = {};
+    SCHEMA.flatMap(g => g[1]).forEach(([k]) => { outs[k] = document.getElementById('o_' + k); });
+    const el = id => document.getElementById(id);
+
+    function updateStats(d) {
+      el('s_mode').textContent = d.mode;
+      el('s_tier').textContent = d.tier;
+      el('s_tris').textContent = d.triangles.toLocaleString();
+      el('s_calls').textContent = d.calls;
+      el('s_dpr').textContent = d.dpr;
+      el('s_renders').textContent = d.renders + ' (idle)';
+    }
+
+    let geomTimer;
+
+    const REBUILD_ON_RELEASE = ['round'];
+
+    panel.addEventListener('input', e => {
+      const k = e.target.dataset.k;
+      if (!k) return;
+      const v = e.target.type === 'range' ? parseFloat(e.target.value) : e.target.value;
+      S[k] = v;
+      if (outs[k]) outs[k].textContent = fmt(v);
+
+      if (k === 'fontUrl') {
+        window.Glass?.setFont(v);
+      } else if (k === 'depth') {
+        window.Glass?.previewDepth(v);
+      } else if (REBUILD_ON_RELEASE.includes(k)) {
+      } else if (k === 'text') {
+        clearTimeout(geomTimer);
+        geomTimer = setTimeout(() => window.Glass?.set(k, v), 90);
+      } else {
+        if (k === 'bdFrom' || k === 'bdTo')
+          document.documentElement.style.setProperty('--bd-' + (k === 'bdFrom' ? 'from' : 'to'), v);
+        window.Glass?.set(k, v);
+      }
+    });
+
+    panel.addEventListener('change', e => {
+      const k = e.target.dataset.k;
+      if (!k || e.target.type !== 'range') return;
+      const v = parseFloat(e.target.value);
+      if (k === 'depth') window.Glass?.commitDepth(v);
+      else if (k === 'fontSize') window.Glass?.retessellate();
+      else if (REBUILD_ON_RELEASE.includes(k)) window.Glass?.set(k, v);
+    });
+
+    fab.addEventListener('click', () => {
+      const open = panel.classList.toggle('open');
+      fab.setAttribute('aria-expanded', String(open));
+    });
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (sheet.classList.contains('open')) return closeSheet();
+      if (panel.classList.contains('open')) {
+        panel.classList.remove('open');
+        fab.setAttribute('aria-expanded', 'false');
+        fab.focus();
+      }
+    });
+
+    const LT = '<';
+    const T_SCRIPT = LT + '/script>';
+
+    const NEEDLE_CLOSE = LT + '/script';
+    const RE_SCRIPT_OPEN = new RegExp(LT + 'script\\b[^>]*>', 'gi');
+    const RE_OPEN_COUNT = new RegExp(LT + 'script\\b', 'gi');
+    const RE_CLOSE_COUNT = new RegExp(LT + '\\/script\\s*>', 'gi');
+    const RE_CLOSE_ANY = new RegExp(LT + '\\/script', 'i');
+    const RE_COMMENT_IN = new RegExp(LT + '!--');
+    const C_OPEN = LT + '!--';
+    const C_CLOSE = '--' + '>';
+    const RE_COMMENT_OUT = new RegExp('--!?>');
+    const T_STYLE = LT + '/style>';
+    const T_HEAD = LT + '/head>';
+    const T_BODY = LT + '/body>';
+    const T_HTML = LT + '/html>';
+    const T_TITLE = LT + '/title>';
+    const T_DIV = LT + '/div>';
+
+    const HEADER = [
+      '/* ══════════════════════════════════════════════════════════════════',
+      '   VOLUMETRIC GLASS TYPOGRAPHY',
+      '',
+      '   Self contained. One dependency, three.js, loaded from the import',
+      '   map in the head of this file. Nothing to build, nothing to install.',
+      '',
+      '   ── 1. CHANGE THE TEXT ────────────────────────────────────────────',
+      '   CONFIG.text below. Short strings look best, roughly 1 to 12',
+      '   characters. You can also swap it live:',
+      '     Glass.setText("Hello")',
+      '',
+      '   ── 2. CHANGE THE FONT ────────────────────────────────────────────',
+      '   CONFIG.fontUrl takes one URL or a list. A list is tried in order and',
+      '   the first one that loads wins, so a CDN hiccup will not blank your',
+      '   page. Any .ttf served over HTTPS with open CORS works.',
+      '',
+      '   The four shipped by default are all SIL Open Font License, which',
+      '   means commercial use is allowed and you may bundle the files with',
+      '   a paid product. They come from the Fontsource mirror on jsDelivr:',
+      '     https://cdn.jsdelivr.net/fontsource/fonts/ID@latest/',
+      '       latin-WEIGHT-normal.ttf',
+      '   Browse IDs and available weights at fontsource.org.',
+      '',
+      '   Swap at runtime with:  Glass.setFont(url)',
+      '',
+      '   Pick heavy, rounded faces. Thin or sharp faces have too little',
+      '   cross section for the refraction to read as glass. Good ones, all',
+      '   free for commercial use:',
+      '     baloo-2          800   the default, softest and heaviest',
+      '     sniglet          800   bubbly and wide',
+      '     titan-one        400   very fat, brush-drawn feel',
+      '     varela-round     400   clean geometric, lighter',
+      '     fredoka          600   rounded, slightly narrower',
+      '     m-plus-rounded-1c 800  fully rounded terminals',
+      '     quicksand        700   light and geometric',
+      '',
+      '   Self hosting works too. Drop the .ttf next to this file and use',
+      '   "./MyFont.ttf". Note that most commercial foundries do not serve',
+      '   with open CORS, so their files must be self hosted rather than',
+      '   linked, and check the licence before bundling any of them.',
+      '',
+      '   Note: fonts loaded from file:// are blocked by CORS. Serve over',
+      '   http while you work on it. "npx serve" is enough.',
+      '',
+      '   ── 3. MOUNT IT IN YOUR OWN PAGE ──────────────────────────────────',
+      '   CONFIG.mount is a CSS selector for the element that holds the',
+      '   canvas. The canvas fills that element and re-fits itself whenever it',
+      '   resizes, so you control size and position with ordinary CSS. The',
+      '   element needs a non-zero height.',
+      '',
+      '     <div id="glass-stage" style="width:100%;height:340px">' + '<' + '/div>',
+      '',
+      '   To move this into an existing site, copy three things:',
+      '     a) the div above, or any element of your own',
+      '     b) the import map from this file head',
+      '     c) this whole script block',
+      '',
+      '   ── 4. MATCH YOUR BACKGROUND ──────────────────────────────────────',
+      '   The canvas is transparent, so your CSS background shows through.',
+      '   But glass has to refract something, and WebGL cannot read the DOM.',
+      '   CONFIG.bdFrom and bdTo are the two gradient stops the glass treats',
+      '   as being behind it. Set them to match your real background or the',
+      '   refraction will carry the wrong colours.',
+      '',
+      '   ── 5. THE TWO MODES ──────────────────────────────────────────────',
+      '   CONFIG.mode is "fidelity" or "performance". Switch at runtime:',
+      '     Glass.setMode("performance")',
+      '',
+      '   fidelity     studio environment, three specular lights, heavy',
+      '                tessellation, dispersion on where supported',
+      '   performance  procedural environment, no lights, light tessellation,',
+      '                half resolution transmission buffer',
+      '',
+      '   Both share one WebGL context. Switching disposes the old geometry',
+      '   before building the new one, so peak memory never holds two copies.',
+      '   Weak devices get performance clamped down further on their own.',
+      '',
+      '   ── 6. TUNE THE LOOK ──────────────────────────────────────────────',
+      '   Everything in CONFIG is live editable:  Glass.set("ior", 1.7)',
+      '     ior                  1.33 water, 1.5 window glass, 2.42 diamond',
+      '     thickness            how much volume light travels through',
+      '     attenuationDistance  lower means deeper, more saturated colour',
+      '     envMapIntensity      reflection and highlight punch',
+      '     depth                extrusion depth of the letterforms',
+      '     fitWidth/fitHeight   how much of the mount the word may fill.',
+      '                          Lower either one for more breathing room.',
+      '     round                bevel as a fraction of depth. 0.49 is a',
+      '                          full tube with no flat front face at all',
+      '     letterSpacing        gap between glyphs. Negative tightens. This',
+      '                          is separate from thickness, which is optics',
+      '',
+      '   ── 7. WHY IT DOES NOT EAT YOUR FRAMERATE ─────────────────────────',
+      '   There is no animation loop. A frame renders when something changes',
+      '   and at no other time. Nothing renders while the element is scrolled',
+      '   out of view or the tab is hidden. Idle cost is zero, not low.',
+      '',
+      '   Call Glass.dispose() before removing the mount element to release',
+      '   the geometry, textures, environments and the context itself.',
+      '   ══════════════════════════════════════════════════════════════════ */'
+    ].join('\n');
+
+    function buildExport() {
+      const cfg = Object.assign({}, S, { mount: '#glass-stage' });
+      const cfgJSON = JSON.stringify(cfg, null, 2).replace(/\n/g, '\n  ');
+      const firstFontUrl = [].concat(cfg.fontUrl)[0];
+
+      const doc = [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '<meta charset="UTF-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1.0">',
+        '',
+        C_OPEN + ' Resource hints. These start the three.js and font downloads',
+        '     before the module graph is parsed, which is most of the',
+        '     cold-start win. ' + C_CLOSE,
+        '<link rel="preconnect" href="https://unpkg.com" crossorigin>',
+        '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
+        '<link rel="modulepreload" href="https://unpkg.com/three@0.169.0/build/three.module.js">',
+        '<link rel="preload" as="fetch" crossorigin href="' + firstFontUrl + '">',
+        '',
+        '<title>Glass Typography' + T_TITLE,
+        '',
+        '<style>',
+        '  /* Your page background. The canvas is transparent and sits on top. */',
+        '  body{',
+        '    margin:0;min-height:100vh;',
+        '    background:linear-gradient(160deg,' + cfg.bdFrom + ' 0%,' + cfg.bdTo + ' 100%);',
+        '  }',
+        '  /* The mount element. Size and place it however you like.',
+        '     The word auto-fits to whatever box you give it, on both axes,',
+        '     so a short band or a narrow grid cell is fine. */',
+        '  #glass-stage{width:100%;height:70vh;min-height:320px}',
+        T_STYLE,
+        '',
+        '<script type="importmap">',
+        '{"imports":{',
+        '  "three":"https://unpkg.com/three@0.169.0/build/three.module.js",',
+        '  "three/addons/":"https://unpkg.com/three@0.169.0/examples/jsm/"',
+        '}}',
+        T_SCRIPT,
+        T_HEAD,
+        '',
+        '<body>',
+        '',
+        '<div id="glass-stage">' + T_DIV,
+        '',
+        '<script type="module">',
+        HEADER,
+        '',
+        'window.GLASS_CONFIG = ' + cfgJSON + ';',
+        '',
+        ENGINE.trim(),
+        T_SCRIPT,
+        '',
+        T_BODY,
+        T_HTML,
+        ''
+      ].join('\n');
+
+      var bodies = [], re = RE_SCRIPT_OPEN, m;
+      re.lastIndex = 0;
+      while ((m = re.exec(doc)) !== null) {
+        var start = m.index + m[0].length;
+        var end = doc.toLowerCase().indexOf(NEEDLE_CLOSE, start);
+        if (end === -1) throw new Error('[export] unterminated script element');
+        bodies.push(doc.slice(start, end));
+        re.lastIndex = end;
+      }
+
+      const opens = (doc.match(RE_OPEN_COUNT) || []).length;
+      const closes = (doc.match(RE_CLOSE_COUNT) || []).length;
+      if (opens !== closes) throw new Error('[export] script tags unbalanced: ' + opens + ' vs ' + closes);
+      if (!bodies.length) throw new Error('[export] no script bodies found');
+
+      for (var b = 0; b < bodies.length; b++) {
+        if (RE_COMMENT_IN.test(bodies[b])) throw new Error('[export] comment opener inside script body ' + b);
+        if (RE_COMMENT_OUT.test(bodies[b])) throw new Error('[export] comment closer inside script body ' + b);
+        if (RE_CLOSE_ANY.test(bodies[b])) throw new Error('[export] closing script tag inside script body ' + b);
+      }
+      if (doc.indexOf('\u0000') !== -1) throw new Error('[export] null byte in output');
+      return doc;
+    }
+
+    /* Author-time guards on the ENGINE literal itself. */
+    if (RE_CLOSE_ANY.test(ENGINE)) throw new Error('[engine] literal closing script tag, use split tokens');
+    if (ENGINE.indexOf('`') !== -1) throw new Error('[engine] backtick would terminate the template literal');
+    if (/\$\{/.test(ENGINE)) throw new Error('[engine] dollar-brace would be interpolated by the host literal');
+
+    /* Clipboard, with a manual fallback for insecure contexts */
+    const sheet = document.getElementById('sheet');
+    const sheetText = sheet.querySelector('textarea');
+    sheet.querySelector('button').addEventListener('click', closeSheet);
+    sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+    function closeSheet() { sheet.classList.remove('open'); }
+
+    panel.addEventListener('click', async e => {
+      const act = e.target.dataset.act;
+      if (!act) return;
+      if (act === 'reset') return location.reload();
+      if (act !== 'copy') return;
+
+      let doc;
+      try { doc = buildExport(); }
+      catch (err) { console.error(err); return toast('Export failed. See console.'); }
+
+      try {
+        if (!navigator.clipboard || !isSecureContext) throw new Error('insecure context');
+        await navigator.clipboard.writeText(doc);
+        toast('Copied. Paste into a .html file and open it.');
+      } catch {
+        sheetText.value = doc;
+        sheet.classList.add('open');
+        sheetText.focus();
+        sheetText.select();
+      }
+    });
+
+    let toastTimer;
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+
+</html>

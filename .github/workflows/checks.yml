@@ -1,0 +1,17 @@
+# Browser-free checks on every push. They catch a broken Copy code export and a
+# broken download tool. They say nothing about frame rate, which needs a real
+# GPU and a real display.
+name: checks
+on:
+  push:
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/export-check.mjs
+      - run: node tools/vendor-test.mjs
