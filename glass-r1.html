@@ -7,8 +7,8 @@
   <title>Volumetric Glass Typography</title>
   <style>
     :root {
-      --bd-from: #120c33;
-      --bd-to: #4423f5;
+      --bd-from: #11053b;
+      --bd-to: #3a88fe;
       --ui-bg: rgba(8, 26, 58, .55);
       --ui-line: rgba(255, 255, 255, .16);
       --ui-fg: #eaf3ff;
@@ -1730,22 +1730,23 @@ window.Glass = {
       mode: 'fidelity',
       text: 'Glass',
       fontUrl: [
-        'https://cdn.jsdelivr.net/fontsource/fonts/quicksand@latest/latin-700-normal.ttf',
+        'https://cdn.jsdelivr.net/fontsource/fonts/m-plus-rounded-1c@latest/latin-800-normal.ttf',
         'https://cdn.jsdelivr.net/fontsource/fonts/baloo-2@latest/latin-800-normal.ttf',
-        'https://cdn.jsdelivr.net/fontsource/fonts/varela-round@latest/latin-400-normal.ttf'
+        'https://cdn.jsdelivr.net/fontsource/fonts/sniglet@latest/latin-800-normal.ttf',
+        'https://cdn.jsdelivr.net/fontsource/fonts/titan-one@latest/latin-400-normal.ttf'
       ],
-      fontSize: 460, fitWidth: 0.86, fitHeight: 0.9, letterSpacing: 10,
+      fontSize: 460, fitWidth: 0.86, fitHeight: 0.9, letterSpacing: 0.5,
 
       color: '#ded7ff', attenuationColor: '#bfe3ff',
-      transmission: 1, ior: 1.5, thickness: 0, attenuationDistance: 333,
+      transmission: 1, ior: 1, thickness: 0, attenuationDistance: 187,
       roughness: 0, metalness: 0,
-      clearcoat: 0.66, clearcoatRoughness: 0.3,
-      specularIntensity: 1, envMapIntensity: 0,
-      iridescence: 1, iridescenceIOR: 1,
-      exposure: 1.25,
-      depth: 15, round: 0.49,
+      clearcoat: 0.27, clearcoatRoughness: 0,
+      specularIntensity: 0, envMapIntensity: 0.02,
+      iridescence: 0, iridescenceIOR: 1,
+      exposure: 2.5,
+      depth: 19.5, round: 0.49,
       backfaceCull: true,
-      bdFrom: '#120c33', bdTo: '#4423f5'
+      bdFrom: '#11053b', bdTo: '#3a88fe'
     };
 
     window.GLASS_CONFIG = Object.assign({}, S, {
@@ -1972,12 +1973,12 @@ window.Glass = {
       '   Pick heavy, rounded faces. Thin or sharp faces have too little',
       '   cross section for the refraction to read as glass. Good ones, all',
       '   free for commercial use:',
-      '     baloo-2          800   the default, softest and heaviest',
+      '     baloo-2          800   softest and heaviest',
       '     sniglet          800   bubbly and wide',
       '     titan-one        400   very fat, brush-drawn feel',
       '     varela-round     400   clean geometric, lighter',
       '     fredoka          600   rounded, slightly narrower',
-      '     m-plus-rounded-1c 800  fully rounded terminals',
+      '     m-plus-rounded-1c 800  fully rounded terminals, the default',
       '     quicksand        700   light and geometric',
       '',
       '   Self hosting works too. Drop the .ttf next to this file and use',

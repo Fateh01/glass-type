@@ -5,6 +5,12 @@ from a real font file into 3D letters and rendered with a physical glass materia
 that has refraction, absorption, clearcoat and chromatic dispersion. None of it
 is faked with CSS.
 
+![The word Glass rendered by the component](preview.png)
+
+**[Open the live demo](https://fateh01.github.io/glass-type/)**. Press
+**Parameters** in the bottom right to tune it, then **Copy code** to take it
+with you. It needs a browser with WebGL2.
+
 It doesn't spin, float or ask to be dragged. It sits where you put it, like any
 other element on the page.
 
@@ -132,7 +138,7 @@ and whether the geometry filter ran and how much it kept.
 | `thickness` | How much glass the light travels through. |
 | `attenuationDistance` | How far light gets before the tint takes over. Lower is deeper colour. |
 | `attenuationColor` | What the glass absorbs toward. This sets the body colour more than `color` does. |
-| `envMapIntensity` | Reflection strength. It's 0 by default, and the reflection environment isn't built at all until you raise it. |
+| `envMapIntensity` | Reflection strength. The demo uses 0.02. At exactly 0 the reflection environment isn't built at all, which saves a short stall at load and some memory. |
 | `roughness` | Keep it near zero. Past about 0.15 the glass frosts. |
 | `depth` | How deep the letters are. |
 | `round` | Bevel as a fraction of `depth`. At 0.49 the flat front face disappears and the letters become tubes. |
