@@ -9,7 +9,7 @@ It doesn't spin, float or ask to be dragged. It sits where you put it, like any
 other element on the page.
 
 It's free and open source. I built it alongside
-[Frame Budget Bench](https://github.com/Fateh01/frame-bench), and every
+[Frame Bench](https://github.com/Fateh01/frame-bench), and every
 performance number I publish about it comes from that bench.
 
 ## Try it
