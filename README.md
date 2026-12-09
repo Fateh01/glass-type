@@ -7,7 +7,7 @@ is faked with CSS.
 
 ![The word Glass rendered by the component](preview.png)
 
-**[Open the live demo](https://fateh01.github.io/glass-type/)**. Press
+**[Open the live demo](https://boisterous-pegasus-03ef31.netlify.app)**. Press
 **Parameters** in the bottom right to tune it, then **Copy code** to take it
 with you. It needs a browser with WebGL2.
 
@@ -231,7 +231,7 @@ The numbers I stand behind today:
   after loading, it drew none on any of the four bench profiles.
 - Committing a depth change is the most expensive thing it does, because every
   glyph is rebuilt. This is what the optimisation changed, measured with Frame
-  Budget Bench on 2026-12-09, median of 5 runs per row:
+  Bench on 2026-12-09, median of 5 runs per row:
 
 | profile | longest gap, before | longest gap, now | main thread blocked, before | main thread blocked, now |
 |---|---|---|---|---|
@@ -248,7 +248,7 @@ The numbers I stand behind today:
 What I haven't measured yet is frame rate on a phone's graphics chip. This
 component's cost is mostly in the glass shader, and that runs on the GPU, so a
 phone is where I expect it to struggle. When I have those numbers from Frame
-Budget Bench and a real phone, they'll go here, good or bad.
+Bench and a real phone, they'll go here, good or bad.
 
 ## Running it without a CDN
 
