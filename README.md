@@ -147,8 +147,6 @@ and whether the geometry filter ran and how much it kept.
 
 ### `bdFrom` and `bdTo`
 
-This catches people, so it gets its own section.
-
 The canvas is transparent, so your page background shows through it normally.
 But glass has to bend the light from something behind it, and WebGL can't see
 the rest of your page. So the component draws its own copy of your background
@@ -223,7 +221,7 @@ a size limit in bytes, not a count. Fonts are cached too.
 
 ## What I've measured, and what I haven't
 
-The numbers I stand behind today:
+The numbers as of last commit:
 
 - The geometry filter keeps about 48% of triangles (25 of every 52 at the
   default bevel). You can check it with `Glass.report()`.
