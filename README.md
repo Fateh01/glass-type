@@ -332,3 +332,7 @@ download tool. They say nothing about frame rate. That's the bench's job.
 MIT, see `LICENSE`. three.js is MIT too. The fonts are under the SIL Open Font
 License, and `vendor.mjs` downloads them from Fontsource rather than this repo
 shipping them.
+
+## AI disclosure
+
+`Claude` was used to optimize some aspects of this project.
